@@ -1,0 +1,41 @@
+name: Import Moodle Glossary
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  import:
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Checkout my repository
+        uses: actions/checkout@v4
+
+      - name: Download Moodle Glossary
+        run: |
+          git clone --depth 1 --filter=blob:none --sparse \
+            --branch MOODLE_503_STABLE \
+            https://github.com/moodle/moodle.git /tmp/moodle
+
+          cd /tmp/moodle
+          git sparse-checkout set public/mod/glossary
+
+      - name: Copy Glossary files
+        run: |
+          mkdir -p public/mod
+          cp -r /tmp/moodle/public/mod/glossary public/mod/
+
+      - name: Commit and push
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+
+          git add public/mod/glossary
+
+          if ! git diff --cached --quiet; then
+            git commit -m "Import Moodle 5.3 Glossary source"
+            git push
+          fi
